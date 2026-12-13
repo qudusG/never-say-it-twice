@@ -48,7 +48,7 @@ test('scoped rules are not shown at session start', () => {
 
 test('output is capped', () => {
   const dir = tmp();
-  for (let i = 1; i <= 20; i++) nsit(['add', '--dir', dir, '--rule', `Rule number ${i}`, '--why', 'w', '--who', 'user']);
+  for (let i = 1; i <= 20; i++) nsit(['add', '--dir', dir, '--rule', `Rule number ${i}`, '--why', 'w', '--who', 'user', '--distinct']);
   const ctx = contextOf(hook(dir));
   assert.equal((ctx.match(/^- Rule number/gm) || []).length, 15);
   assert.match(ctx, /Rule number 20/);

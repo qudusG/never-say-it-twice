@@ -95,13 +95,46 @@ function nextId(entries) {
   return 'm' + (Math.max(0, ...n) + 1);
 }
 
-function add(dir, input, now) {
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'this', 'that', 'all', 'any', 'our', 'are', 'its', 'into', 'only']);
+const words = (s) => new Set(norm(s).split(/[^a-z0-9.+#-]+/).filter((w) => w.length > 2 && !STOP.has(w)));
+const scopeKey = (e) => JSON.stringify([[...(e.scope.paths || [])].sort(), [...(e.scope.tasks || [])].sort()]);
+
+// Same scope and most words shared: a duplicate or a contradiction ("use pnpm" / "use yarn").
+function similarRule(a, b) {
+  if (scopeKey(a) !== scopeKey(b)) return false;
+  const wa = words(a.rule);
+  const wb = words(b.rule);
+  if (!wa.size || !wb.size) return norm(a.rule) === norm(b.rule);
+  const shared = [...wa].filter((w) => wb.has(w)).length;
+  return shared / (wa.size + wb.size - shared) >= 0.5;
+}
+
+// Adds an entry. opts.replaces ends that entry (status superseded); opts.distinct skips the
+// near-duplicate check. Refuses exact and near duplicates so the file never contradicts itself.
+function add(dir, input, now = new Date(), opts = {}) {
   const entry = build(input, now);
   const data = load(dir);
-  if (data.entries.some((e) => e.status === 'active' && norm(e.rule) === norm(entry.rule))) {
+  const live = data.entries.filter((e) => e.status === 'active');
+  let old = null;
+  if (opts.replaces) {
+    old = live.find((e) => e.id === opts.replaces);
+    if (!old) throw new Error(`no active entry ${opts.replaces} to replace`);
+  }
+  const others = live.filter((e) => e !== old);
+  if (others.some((e) => norm(e.rule) === norm(entry.rule) && scopeKey(e) === scopeKey(entry))) {
     throw new Error('refused: the same rule is already stored');
   }
+  const near = opts.distinct ? null : others.find((e) => similarRule(e, entry));
+  if (near) {
+    throw new Error(`refused: similar to ${near.id} "${near.rule}". If it changes that rule, add --replaces ${near.id}; ` +
+      'if it is really a different rule, reword it or add --distinct');
+  }
   const saved = { id: nextId(data.entries), ...entry };
+  if (old) {
+    old.status = 'superseded';
+    old.superseded = { by: saved.id, when: now.toISOString() };
+    saved.supersedes = old.id;
+  }
   data.entries.push(saved);
   save(dir, data);
   return saved;
@@ -147,4 +180,37 @@ function prune(dir, now = new Date()) {
   return ended;
 }
 
-module.exports = { BLOCK_AT, storePath, load, save, build, add, active, update, expire, prune };
+const MAX_ACTIVE = 50;
+const KEEP_DAYS = 30;
+
+// Cleans memory.json: merges exact duplicates (keeps the oldest), drops ended entries older
+// than KEEP_DAYS, reports near-duplicates and too many rules. Running it twice changes nothing.
+function tidy(dir, now = new Date(), { dryRun = false } = {}) {
+  const data = load(dir);
+  const report = { merged: [], removed: [], similar: [], active: 0, max: MAX_ACTIVE };
+  const cutoff = now.getTime() - KEEP_DAYS * 86400000;
+  const endedAt = (e) => Date.parse((e.expired && e.expired.when) || (e.superseded && e.superseded.when) || '') || 0;
+  const keep = [];
+  for (const e of data.entries) {
+    if (e.status !== 'active') {
+      if (endedAt(e) && endedAt(e) < cutoff) report.removed.push(e.id);
+      else keep.push(e);
+      continue;
+    }
+    const twin = keep.find((k) => k.status === 'active' && norm(k.rule) === norm(e.rule) && scopeKey(k) === scopeKey(e));
+    if (twin) {
+      report.merged.push([twin.id, e.id]);
+      twin.violations = Math.max(Number(twin.violations) || 0, Number(e.violations) || 0);
+    } else keep.push(e);
+  }
+  const live = keep.filter((e) => e.status === 'active');
+  live.forEach((a, i) => live.slice(i + 1).forEach((b) => similarRule(a, b) && report.similar.push([a.id, b.id])));
+  report.active = live.length;
+  if (!dryRun && (report.merged.length || report.removed.length)) {
+    data.entries = keep;
+    save(dir, data);
+  }
+  return report;
+}
+
+module.exports = { BLOCK_AT, MAX_ACTIVE, storePath, load, save, build, add, active, update, expire, prune, similarRule, tidy };

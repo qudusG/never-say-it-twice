@@ -20,7 +20,7 @@ node "${CLAUDE_PLUGIN_ROOT}/bin/nsit.js" add --rule "..." --why "..." --who user
 Don't save one-off requests, questions, or anything only true for this task.
 
 ## How to save
-1. Run `list` first. If a rule already covers it, don't add a duplicate.
+1. Run `list` first. If a rule already covers it, don't add a duplicate. If the new decision changes an existing rule, add `--replaces <id>` so the old one ends instead of contradicting it. `add` refuses rules that look like an existing one; follow its hint.
 2. `--rule`: one short imperative line ("Use pnpm, not npm").
 3. `--why`: the user's reason. If they gave none, ask for one; never invent it.
 4. `--who`: `user`, or the name they gave. `--quote`: a few of their own words.

@@ -70,21 +70,23 @@ test/*.test.js           node:test
 - [x] Step 4: Job 3, scope (`77a77b8`)
 - [x] Step 5: Job 6, block (`9726917`)
 - [x] Step 6: Job 4, learn from failures (`a682cd8`)
-- [x] Step 7: Job 2, expiry and staleness (conditions.js, prune and stale warnings at SessionStart, nsit expire)
-- [ ] Step 8: Job 5, clean (next)
-- [ ] Step 9: Ship
+- [x] Step 7: Job 2, expiry and staleness (`0e259ba`)
+- [x] Step 8: Job 5, clean (--replaces, near-duplicate refusal, nsit tidy + /tidy, PreCompact candidates)
+- [ ] Step 9: Ship (next)
 
 ## Notes and lessons
 - `node --test solution/test` fails on Node 22 (it treats the folder as a file); use the glob form.
 - Test files build fake secrets at runtime so `./check`'s secret scan stays clean.
 - The redaction mask `[secret]` must not itself match a secret pattern (fixed with a lookahead).
+- Fake secrets in tests must not look like `scheme://user:pass@` in the source either: build URLs at runtime.
+- Editing files with `node - <<'EOF'` in Git Bash mangles `'\n'` inside JS strings: use the Edit tool for those lines.
 
 ## Next step
-Step 8 (Job 5, clean). Proposal first (a few bullets), no changes until approved.
-- `nsit add --replaces <id>`: the old entry gets status `superseded` and the new one `supersedes: <id>`. Without it, `add` refuses a near-duplicate of an active rule with the same scope ("similar to mX: use --replaces mX or reword").
-- `nsit tidy` and `commands/tidy.md`: merge exact duplicates, drop expired/superseded entries older than 30 days, keep memory.json short (cap active entries), print what changed.
-- `hooks/pre-compact.js`: read the transcript (`transcript_path`), keep decision-like user messages (reuse `detect` from user-prompt.js, redacted) as candidates in state.json; `SessionStart` with `source: compact` asks Claude to save the ones not yet stored.
-- Tests: no duplicates, a replaced rule no longer shows, tidy is idempotent, candidates survive compaction, no secrets.
+Step 9 (Ship). Proposal first (a few bullets), no changes until approved.
+- Replace the root `README.md` (still the challenge brief, so `./check` FAILs): what the plugin does for each of the six jobs, install (`./try-plugin <folder>` / `claude --plugin-dir solution`), commands (`/remember`, `/tidy`, `nsit` CLI), what it writes where (`.claude/nsit/memory.json`, `state.json`; add them to the project's .gitignore or commit memory.json by choice), no network or model calls, no dependencies, never stores secrets.
+- Update `solution/.claude-plugin/plugin.json` description (and version 1.0.0).
+- A short demo script (`demo.md`, ~3 minutes on a dummy project, no client code) that walks the six jobs.
+- On the Mac (user): `./try-plugin ~/dummy-project` and `./check` with zero FAIL; fix what they report.
 
 ## Decisions
 - Step 4: PreToolUse only adds context; deny comes in Step 5.
@@ -97,3 +99,6 @@ Step 8 (Job 5, clean). Proposal first (a few bullets), no changes until approved
 - Step 6: a fix is a later, different command that does the same job (same last word, or more than half the words shared). Claude is asked to save it with `--who claude`; nothing is saved automatically.
 - Step 7: expired rules stay in memory.json with `status: expired` and `expired: {when, reason}`; SessionStart reports them once. Stale rules (paths match no file, or a named file is gone) are only flagged, never removed.
 - Step 7: `merged:<branch>` means merged into the current HEAD; conditions use local git only and anything unclear is "not met".
+- Step 8: `add` refuses an exact duplicate (same scope) and a near-duplicate (same scope, word overlap >= 50%, which also catches "use pnpm" vs "use yarn"); `--replaces <id>` supersedes the old entry, `--distinct` overrides the check.
+- Step 8: `nsit tidy` merges exact duplicates, removes entries ended more than 30 days ago and only reports look-alikes and more than 50 active rules; running it twice changes nothing.
+- Step 8: PreCompact keeps redacted decision quotes from the transcript in state.json; the next SessionStart lists the unsaved ones once and clears them.
