@@ -67,9 +67,9 @@ test/*.test.js           node:test
 - [x] Step 1: Skeleton and secrets guard (`dffd264`)
 - [x] Step 2: Store and CLI (`0236ee5`)
 - [x] Step 3: Job 1, remember. 3a SessionStart done (`6a4e1ed`); 3b UserPromptSubmit done (`be17c2b`); 3c SKILL.md + /remember done
-- [x] Step 4: Job 3, scope (scope.js, pre-tool.js, task rules in user-prompt.js)
-- [ ] Step 5: Job 6, block (next)
-- [ ] Step 6: Job 4, learn from failures
+- [x] Step 4: Job 3, scope (`77a77b8`)
+- [x] Step 5: Job 6, block (`nsit add --block [--hard]`, deny in pre-tool.js, violations in post-tool.js)
+- [ ] Step 6: Job 4, learn from failures (next)
 - [ ] Step 7: Job 2, expiry and staleness
 - [ ] Step 8: Job 5, clean
 - [ ] Step 9: Ship
@@ -78,15 +78,19 @@ test/*.test.js           node:test
 - `node --test solution/test` fails on Node 22 (it treats the folder as a file); use the glob form.
 - Test files build fake secrets at runtime so `./check`'s secret scan stays clean.
 - The redaction mask `[secret]` must not itself match a secret pattern (fixed with a lookahead).
+
 ## Next step
-Step 5 (Job 6, block):
-- `nsit add --block "<regex>"`: validated regex, no secrets.
-- `hooks/pre-tool.js` denies (`permissionDecision: "deny"`) a Bash command or file path that matches an active rule's `block`, with a short reason: rule, why, id.
-- `hooks/post-tool.js` + `lib/state.js` (`.claude/nsit/state.json`): count a violation when a call matches a rule's pattern; at 2 violations promote it to `block`.
-- Reuse `lib/hookio.js`, `lib/scope.js`, `formatRules`; register in `hooks.json`; never print or store a secret.
-- Tests: the third attempt is blocked; non-matching calls pass; bad input and a broken store stay silent and never deny.
+Step 6 (Job 4, learn from failures). Proposal first (a few bullets), no changes until approved.
+- `lib/state.js`: `.claude/nsit/state.json` with recent failures (redacted command, short error, time; capped, e.g. last 20). Tolerant of a broken file.
+- `hooks/post-tool.js`: record a failed Bash call (non-zero exit / error in `tool_response`; check which event Claude Code sends for failures, e.g. `PostToolUseFailure`, and register it). When a later similar command succeeds, ask Claude to save the fix with `nsit add --rule "Use X, not Y" --why "Y fails: <error>" --who claude --tasks ...`.
+- `hooks/pre-tool.js`: warn when a Bash command matches a stored known-failing command.
+- Never store a secret: redact before writing, refuse if still secret.
+- Tests: `npm test` fails, `pnpm test` works, Claude is asked to save it; after saving, the next session's context says to use pnpm; bad input stays silent.
 
 ## Decisions
 - Step 4: PreToolUse only adds context; deny comes in Step 5.
 - Rule formatting is shared in `lib/hookio.js` (`formatRules`) and every printed line is redacted.
 - Task keywords match whole words only; path globs match project-relative paths with forward slashes.
+- Step 5: a `block` is `{pattern, hard}`; soft blocks warn in PreToolUse and count violations in PostToolUse; at 2 (`store.BLOCK_AT`) they turn hard and PreToolUse denies. `--hard` blocks at once.
+- Step 5: violations live on the entry in memory.json (only a count), not in state.json; state.json starts in Step 6 for failures.
+- Step 5: block patterns match the Bash command, project-relative paths and new file content; a rule with `--paths` only blocks inside them.

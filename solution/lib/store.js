@@ -7,6 +7,7 @@ const { hasSecret } = require('./secrets');
 
 const MAX_RULE = 200;
 const MAX_TEXT = 500;
+const BLOCK_AT = 2; // violations before a soft block becomes a hard (denied) one
 
 function projectDir(dir) {
   return dir || process.env.CLAUDE_PROJECT_DIR || process.cwd();
@@ -43,6 +44,21 @@ function strings(value, out = []) {
 
 const list = (v) => (Array.isArray(v) ? v : v ? [v] : []).map(String).filter(Boolean);
 
+// A block is {pattern, hard}: a regex for actions that break the rule. Soft until broken twice.
+// Errors never repeat the pattern, which could hold a secret.
+function buildBlock(b) {
+  if (!b) return null;
+  const pattern = String(typeof b === 'object' ? b.pattern || '' : b).trim();
+  if (!pattern) return null;
+  if (pattern.length > MAX_RULE) throw new Error(`block is longer than ${MAX_RULE} characters`);
+  try {
+    new RegExp(pattern);
+  } catch {
+    throw new Error('block is not a valid regular expression');
+  }
+  return { pattern, hard: Boolean(typeof b === 'object' && b.hard) };
+}
+
 // Returns a complete entry (without id) or throws with a reason that never repeats a secret.
 function build(input, now = new Date()) {
   const src = input.source || {};
@@ -56,7 +72,7 @@ function build(input, now = new Date()) {
     },
     scope: { paths: list(input.scope && input.scope.paths), tasks: list(input.scope && input.scope.tasks) },
     expires: input.expires || null,
-    block: input.block || null,
+    block: buildBlock(input.block),
     violations: 0,
     status: 'active',
     supersedes: input.supersedes || null,
@@ -91,4 +107,15 @@ function active(dir) {
   return load(dir).entries.filter((e) => e.status === 'active');
 }
 
-module.exports = { storePath, load, save, build, add, active };
+// Changes one entry in place and saves; returns the changed entry or null if the id is unknown.
+function update(dir, id, change) {
+  const data = load(dir);
+  const entry = data.entries.find((e) => e.id === id);
+  if (!entry) return null;
+  change(entry);
+  if (strings(entry).some(hasSecret)) throw new Error('refused: the entry contains a secret');
+  save(dir, data);
+  return entry;
+}
+
+module.exports = { BLOCK_AT, storePath, load, save, build, add, active, update };

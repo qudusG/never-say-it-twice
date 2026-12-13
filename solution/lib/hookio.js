@@ -44,9 +44,14 @@ function formatRules(entries) {
   return lines;
 }
 
-function emit(event, context) {
-  if (!context) return;
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: context } }) + '\n');
+// A hook body returns '' (say nothing), a string (extra context) or {deny: reason} (PreToolUse only).
+function emit(event, out) {
+  if (!out) return;
+  const extra = typeof out === 'string'
+    ? { additionalContext: out }
+    : out.deny ? { permissionDecision: 'deny', permissionDecisionReason: redact(String(out.deny)) } : null;
+  if (!extra) return;
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, ...extra } }) + '\n');
 }
 
 // Runs a hook body; any error means "say nothing" so a session is never broken.
