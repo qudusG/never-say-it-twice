@@ -3,7 +3,7 @@
 A hackathon entry: a Claude Code plugin, built in `solution/`. `./try-plugin <folder>` tries it on another project; `./check` checks the repo before hand-in.
 
 ## How we work
-- Small steps: run `node --test solution/test` after every change.
+- Small steps: run `node --test "solution/test/*.test.js"` after every change.
 - Show the diff and wait for approval before each commit. Commit often; never squash, rebase or force-push.
 - Hard rules go in hooks (a `PreToolUse` deny always holds); CLAUDE.md is for short project rules only.
 - Plugin code is plain Node.js with no dependencies and no network or model calls, so it runs the same on Windows and macOS.

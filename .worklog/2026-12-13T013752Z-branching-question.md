@@ -1,0 +1,4 @@
+- **Their words:** "why are you implenting on main and not branch out?"
+- **What I did:** I admitted it was an oversight. I committed step 0 straight to `main` without asking about branches. Step 1 is staged on `main` but not committed. I proposed moving the work to branches, one per step, merged into `main` once approved. I changed nothing; I'm waiting for their choice.
+- **Files changed:** `.worklog/2026-12-13T013752Z-branching-question.md`
+- **Where it stands:** Waiting for them to choose how to branch.
