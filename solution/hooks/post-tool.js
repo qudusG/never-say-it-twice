@@ -63,11 +63,9 @@ function failures(input, dir) {
 function context(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return '';
   const dir = process.env.CLAUDE_PROJECT_DIR || input.cwd;
-  const failed = input.hook_event_name === 'PostToolUseFailure';
+  // Trying a forbidden action counts as breaking the rule, even if the command then failed.
   let fromRules = '';
-  if (!failed) {
-    try { fromRules = violations(input, dir); } catch { fromRules = ''; }
-  }
+  try { fromRules = violations(input, dir); } catch { fromRules = ''; }
   return redact([fromRules, failures(input, dir)].filter(Boolean).join('\n\n'));
 }
 

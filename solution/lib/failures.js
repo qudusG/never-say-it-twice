@@ -53,7 +53,13 @@ function similar(a, b) {
   const wa = words(a);
   const wb = words(b);
   if (!wa.length || !wb.length) return false;
-  if (wa.length > 1 && wb.length > 1 && wa[wa.length - 1] === wb[wb.length - 1]) return true;
+  if (wa.length > 1 && wb.length > 1) {
+    const [la, lb] = [wa[wa.length - 1], wb[wb.length - 1]];
+    if (la === lb) return true;
+    // Same tool, and one target extends the other: "npm test" / "npm run test:unit".
+    const [short, long] = la.length <= lb.length ? [la, lb] : [lb, la];
+    if (wa[0] === wb[0] && short.length >= 3 && /^[:._-]/.test(long.slice(short.length)) && long.startsWith(short)) return true;
+  }
   const sa = new Set(wa);
   const shared = wb.filter((w) => sa.has(w)).length;
   return shared / Math.max(wa.length, wb.length) > 0.5;

@@ -74,6 +74,9 @@ test('similar: same job, different command', () => {
   assert.ok(similar('npm test', 'pnpm test'));
   assert.ok(similar('npx jest api', 'npx vitest api'));
   assert.ok(similar('yarn build', 'npm run build'));
+  assert.ok(similar('npm test', 'npm run test:unit'));
+  assert.ok(!similar('npm test', 'npm run testing'));
+  assert.ok(!similar('npm test', 'yarn test:unit'));
   assert.ok(!similar('npm test', 'npm test'));
   assert.ok(!similar('npm install', 'npm test'));
   assert.ok(!similar('npm test', 'git status'));

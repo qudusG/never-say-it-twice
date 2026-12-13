@@ -57,6 +57,14 @@ test('a rule broken twice is blocked on the third attempt', () => {
   assert.match(nsit(['list', '--dir', dir]).stdout, /\(blocked\)/);
 });
 
+test('a failed attempt still counts as breaking the rule', () => {
+  const dir = project();
+  const failedPush = { hook_event_name: 'PostToolUseFailure', ...bash('git push --force'), error: 'no remote' };
+  hook('post-tool.js', dir, failedPush);
+  hook('post-tool.js', dir, failedPush);
+  assert.equal(attempt(dir, bash('git push --force')).denied, true);
+});
+
 test('--hard blocks from the first attempt', () => {
   const dir = project(['--hard']);
   assert.equal(attempt(dir, bash('git push -f')).denied, true);
