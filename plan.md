@@ -65,7 +65,7 @@ test/*.test.js           node:test
 ## Progress
 - [x] Step 0: Setup (`380c417`)
 - [x] Step 1: Skeleton and secrets guard (`dffd264`)
-- [x] Step 2: Store and CLI
+- [x] Step 2: Store and CLI (`0236ee5`)
 - [ ] Step 3: Job 1, remember (next)
 - [ ] Step 4: Job 3, scope
 - [ ] Step 5: Job 6, block

@@ -1,0 +1,40 @@
+'use strict';
+// Shared plumbing for hook scripts: read the event JSON, print extra context, never crash.
+
+const fs = require('fs');
+const path = require('path');
+
+function readInput() {
+  try {
+    const raw = fs.readFileSync(0, 'utf8');
+    return raw.trim() ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function pluginRoot() {
+  return process.env.CLAUDE_PLUGIN_ROOT || path.join(__dirname, '..');
+}
+
+// How Claude should call the CLI, as one quoted command.
+function nsitCommand() {
+  return `node "${path.join(pluginRoot(), 'bin', 'nsit.js').replace(/\\/g, '/')}"`;
+}
+
+function emit(event, context) {
+  if (!context) return;
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: context } }) + '\n');
+}
+
+// Runs a hook body; any error means "say nothing" so a session is never broken.
+function run(event, body) {
+  try {
+    emit(event, body(readInput()));
+  } catch {
+    // stay silent
+  }
+  process.exitCode = 0;
+}
+
+module.exports = { readInput, nsitCommand, emit, run };

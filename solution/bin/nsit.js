@@ -37,7 +37,7 @@ function main(argv) {
     });
     console.log(`saved ${e.id}: ${e.rule}`);
   } else if (cmd === 'list') {
-    const entries = store.load(o.dir).entries.filter((e) => e.status === 'active');
+    const entries = store.active(o.dir);
     if (o.json) return console.log(JSON.stringify(entries, null, 2));
     if (!entries.length) return console.log('no entries');
     for (const e of entries) {

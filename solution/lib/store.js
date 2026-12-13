@@ -87,4 +87,8 @@ function add(dir, input, now) {
   return saved;
 }
 
-module.exports = { storePath, load, save, build, add };
+function active(dir) {
+  return load(dir).entries.filter((e) => e.status === 'active');
+}
+
+module.exports = { storePath, load, save, build, add, active };
