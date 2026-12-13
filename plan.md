@@ -1,0 +1,80 @@
+# Plan: Never say it twice
+
+Read this first after every `/clear`. Update **Progress** when a step is done.
+
+## Goal
+Build a Claude Code plugin (in `solution/`) that learns the project while you work, so you never tell Claude the same thing twice. It is scored on six jobs:
+1. **Remember what was agreed, and why.** Keep a decision with who said it, when and why, and bring it back in a later session.
+2. **Know when a rule stops applying.** End a rule when its condition is met (a release ships, a date passes) and flag rules the code has moved past.
+3. **Apply a rule only where it belongs.** Bring it up only in its folder, file or task.
+4. **Learn from what went wrong.** When a command fails and a fix works, remember the fix.
+5. **Keep the instructions clean.** Replace outdated entries instead of adding contradictions. No duplicates, files stay short.
+6. **Stop a rule being broken again.** A rule broken repeatedly gets blocked by a hook instead of being repeated as a reminder.
+
+Hard rule: **never keep a secret** between sessions. Any stored secret means a score of 0.
+Hackathon deadline (9 Dec 2026) has passed, so this is practice and a personal tool. Kit: github.com/proxify-hackathons/never-say-it-twice-starter
+
+## How we work
+- All work on branch `feature/never-say-it-twice`. Nothing is merged to `main` until the user says it is done.
+- Ask before every code change. Show the diff and wait for approval before each commit.
+- Small steps. Run `node --test "solution/test/*.test.js"` after each change. Commit often; never squash, rebase or force-push.
+- Build on Windows, test on Mac (`./try-plugin ~/dummy-project`, `./check`). `claude` CLI is not on PATH on the Windows machine.
+- Work log: a new `.worklog/` entry after every reply (rules in `CLAUDE.md`), with decisions made and what failed.
+
+## Design
+- **Store:** `.claude/nsit/memory.json` in the target project. Each entry is short and structured:
+  `{id, rule, why, source:{who, when, quote}, scope:{paths:[globs], tasks:[keywords]}, expires, block, violations, status, supersedes}`
+- **Never dump everything at session start.** Inject only what is relevant:
+  - `SessionStart`: prune expired entries, inject unscoped entries, stale warnings and post-compaction candidates.
+  - `UserPromptSubmit`: inject task-matched entries; detect decisions and corrections, then ask Claude to save them.
+  - `PreToolUse`: inject path-matched entries just in time; **deny** actions that match a hard rule.
+  - `PreCompact`: keep decision-like user messages as candidates so they survive compaction.
+  - `PostToolUse`: record failures (redacted) and violations; when a fix follows a failure, ask Claude to save it.
+- **Hard rules live in hooks.** A rule broken twice gets a `block` pattern, and `PreToolUse` denies it every time.
+- **Runtime state:** `.claude/nsit/state.json` holds violations, recent failures and candidates.
+- Plain Node.js, no dependencies, no network or model calls (the README must say so).
+
+## Layout (`solution/`)
+```
+.claude-plugin/plugin.json
+hooks/hooks.json
+bin/nsit.js              CLI Claude calls: add | update | expire | list | tidy
+lib/secrets.js           secret detection and redaction            (done)
+lib/store.js             memory.json read/write, validation, dedupe
+lib/scope.js             glob and task matching
+lib/conditions.js        expiry and staleness (git tags, branches, files, dates)
+lib/state.js             state.json read/write
+hooks/*.js               session-start, user-prompt, pre-tool, post-tool, pre-compact
+skills/project-memory/SKILL.md
+commands/remember.md, commands/tidy.md
+test/*.test.js           node:test
+```
+
+## Steps
+0. **Setup:** clone the kit, add `.gitattributes` (LF), create the feature branch.
+1. **Skeleton and secrets guard:** `hooks.json` placeholder, `lib/secrets.js` and tests.
+2. **Store and CLI:** `lib/store.js` and `bin/nsit.js add|list`. Require rule, why and source; refuse anything containing a secret. Tests.
+3. **Job 1, remember:** `SessionStart` (global entries) and `UserPromptSubmit` (detect decisions, ask Claude to save), plus `SKILL.md` and `/remember`. Test: a decision made in session A is recalled with its reason in session B.
+4. **Job 3, scope:** `lib/scope.js`; `PreToolUse` injects path-matched entries and `UserPromptSubmit` injects task-matched ones. Test: an `api/` rule shows in `api/` and not in `tests/`.
+5. **Job 6, block:** `PreToolUse` denies `block` matches; `PostToolUse` counts violations and promotes a rule at 2. Test: the third attempt is blocked.
+6. **Job 4, learn from failures:** `PostToolUse` records failures; a later success triggers a request to save the fix; `PreToolUse` warns on known failing commands. Test: `npm test` fails, `pnpm test` works, and the next session uses pnpm.
+7. **Job 2, expiry and staleness:** `lib/conditions.js` (`date:`, `tag:`, `merged:`, `file:`, `nofile:`) and anchor checks at `SessionStart`. Test: "until v2" disappears after `git tag v2`.
+8. **Job 5, clean:** `nsit add` replaces overlapping entries; `nsit tidy` and `/tidy` dedupe and prune; `PreCompact` hook. Test: no duplicates and no contradictions.
+9. **Ship:** README (what it does, install, what it writes where, no network), `./check` on Mac with zero FAIL, and a 3-minute demo on a dummy project (no client code).
+
+## Progress
+- [x] Step 0: Setup (`380c417`)
+- [x] Step 1: Skeleton and secrets guard (`dffd264`)
+- [ ] Step 2: Store and CLI (next)
+- [ ] Step 3: Job 1, remember
+- [ ] Step 4: Job 3, scope
+- [ ] Step 5: Job 6, block
+- [ ] Step 6: Job 4, learn from failures
+- [ ] Step 7: Job 2, expiry and staleness
+- [ ] Step 8: Job 5, clean
+- [ ] Step 9: Ship
+
+## Notes and lessons
+- `node --test solution/test` fails on Node 22 (it treats the folder as a file); use the glob form.
+- Test files build fake secrets at runtime so `./check`'s secret scan stays clean.
+- The redaction mask `[secret]` must not itself match a secret pattern (fixed with a lookahead).

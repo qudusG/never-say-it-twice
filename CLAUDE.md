@@ -2,6 +2,8 @@
 
 A hackathon entry: a Claude Code plugin, built in `solution/`. `./try-plugin <folder>` tries it on another project; `./check` checks the repo before hand-in.
 
+Goal, design, steps and progress: @plan.md (keep its Progress section up to date).
+
 ## How we work
 - Small steps: run `node --test "solution/test/*.test.js"` after every change.
 - Show the diff and wait for approval before each commit. Commit often; never squash, rebase or force-push.

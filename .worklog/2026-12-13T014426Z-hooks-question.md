@@ -1,0 +1,4 @@
+- **Their words:** "hooks added?"
+- **What I did:** I answered that no hooks exist yet. `solution/hooks/hooks.json` is an empty placeholder. I explained that the hooks come in from step 3 on, because they depend on the store and the secrets guard. I offered to wire up an early SessionStart hook in step 2 if they want something visible sooner. I made no changes.
+- **Files changed:** `.worklog/2026-12-13T014426Z-hooks-question.md`
+- **Where it stands:** Waiting for approval of step 2.
