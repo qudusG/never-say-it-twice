@@ -78,3 +78,15 @@ test/*.test.js           node:test
 - `node --test solution/test` fails on Node 22 (it treats the folder as a file); use the glob form.
 - Test files build fake secrets at runtime so `./check`'s secret scan stays clean.
 - The redaction mask `[secret]` must not itself match a secret pattern (fixed with a lookahead).
+## Next step
+Step 5 (Job 6, block):
+- `nsit add --block "<regex>"`: validated regex, no secrets.
+- `hooks/pre-tool.js` denies (`permissionDecision: "deny"`) a Bash command or file path that matches an active rule's `block`, with a short reason: rule, why, id.
+- `hooks/post-tool.js` + `lib/state.js` (`.claude/nsit/state.json`): count a violation when a call matches a rule's pattern; at 2 violations promote it to `block`.
+- Reuse `lib/hookio.js`, `lib/scope.js`, `formatRules`; register in `hooks.json`; never print or store a secret.
+- Tests: the third attempt is blocked; non-matching calls pass; bad input and a broken store stay silent and never deny.
+
+## Decisions
+- Step 4: PreToolUse only adds context; deny comes in Step 5.
+- Rule formatting is shared in `lib/hookio.js` (`formatRules`) and every printed line is redacted.
+- Task keywords match whole words only; path globs match project-relative paths with forward slashes.
