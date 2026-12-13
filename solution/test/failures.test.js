@@ -33,7 +33,7 @@ test('npm test fails, pnpm test works: Claude is asked to save the fix; the next
   const r = hook('post-tool.js', dir, worked('pnpm test'));
   assert.equal(r.status, 0, r.stderr);
   const c = ctx(r);
-  assert.match(c, /`npm test` failed earlier \(npm ERR! Missing script: "test"\), and `pnpm test` just worked/);
+  assert.match(c, /`npm test` failed \(npm ERR! Missing script: "test"\), and `pnpm test` worked/);
   const add = c.match(/node "[^"]+" (add .*--who claude)/);
   assert.ok(add, c);
   assert.deepEqual(state.load(dir).failures, []);
@@ -46,11 +46,28 @@ test('npm test fails, pnpm test works: Claude is asked to save the fix; the next
   assert.match(start, /Use pnpm test, not npm test — why: npm test fails: npm ERR! Missing script/);
 });
 
+test('parallel calls: the fix worked before the failure came in, Claude is still asked', () => {
+  const dir = tmp();
+  assert.equal(hook('post-tool.js', dir, worked('npm run test:unit')).stdout, '');
+  const r = hook('post-tool.js', dir, failed('npm test'));
+  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.hookEventName, 'PostToolUseFailure');
+  assert.match(ctx(r), /add --rule "Use npm run test:unit, not npm test" --why "npm test fails: npm ERR! Missing script/);
+  assert.deepEqual(state.load(dir).failures, []);
+});
+
+test('wrapping Claude adds (cd dir &&, 2>&1, | tail) is ignored', () => {
+  const dir = tmp();
+  hook('post-tool.js', dir, failed('cd /x/dummy && npm test 2>&1 | tail -20'));
+  const c = ctx(hook('post-tool.js', dir, worked('cd /x/dummy && npm run test:unit 2>&1')));
+  assert.match(c, /add --rule "Use npm run test:unit, not npm test"/);
+  assert.ok(!similar('npm test 2>&1', 'npm run build 2>&1'));
+});
+
 test('a non-zero exit in PostToolUse counts as a failure too', () => {
   const dir = tmp();
   hook('post-tool.js', dir, failedExit('yarn build', 'error Command "build" not found.'));
   assert.equal(state.load(dir).failures[0].code, 1);
-  assert.match(ctx(hook('post-tool.js', dir, worked('npm run build'))), /`yarn build` failed earlier/);
+  assert.match(ctx(hook('post-tool.js', dir, worked('npm run build'))), /`yarn build` failed/);
 });
 
 test('re-running the same command after a fix, or an unrelated success, learns nothing', () => {

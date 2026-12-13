@@ -64,7 +64,7 @@ function main(argv) {
       const scope = [...e.scope.paths, ...e.scope.tasks.map((t) => `task:${t}`)].join(', ') || 'everywhere';
       const block = !e.block ? '' : e.block.hard ? '  (blocked)' : `  (blocked after ${store.BLOCK_AT - (e.violations || 0)} more)`;
       const until = e.expires ? `  (until ${e.expires})` : '';
-      console.log(`${e.id}  ${e.rule}  [${scope}]${until}${block}`);
+      console.log(`${e.id}  ${e.rule}  [${scope}]${until}${block}\n    why: ${e.why}`);
     }
   } else {
     console.error(USAGE);

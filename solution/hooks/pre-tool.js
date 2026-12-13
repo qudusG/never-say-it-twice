@@ -7,7 +7,7 @@
 const store = require('../lib/store');
 const state = require('../lib/state');
 const { toolTargets, matchPaths, matchBlock } = require('../lib/scope');
-const { normCmd } = require('../lib/failures');
+const { normCmd, core } = require('../lib/failures');
 const { redact } = require('../lib/secrets');
 const { run, formatRules } = require('../lib/hookio');
 
@@ -47,7 +47,7 @@ function context(input) {
 function knownFailure(input, dir) {
   if (input.tool_name !== 'Bash') return '';
   const cmd = normCmd(input.tool_input && input.tool_input.command);
-  const f = cmd && state.load(dir).failures.find((x) => x.cmd === cmd);
+  const f = cmd && state.load(dir).failures.find((x) => core(x.cmd) === core(cmd));
   if (!f) return '';
   return redact(`Project memory (never-say-it-twice): \`${cmd}\` failed recently` +
     `${f.error ? ` (${f.error})` : ''}. Fix the cause or use a command that works instead of retrying it unchanged.`);

@@ -44,12 +44,23 @@ function outcome(input) {
   return { failed: false, error: '', code: 0 };
 }
 
-const words = (cmd) => cmd.split(' ').filter((w) => w && !w.startsWith('-'));
+// The command without the wrapping Claude adds: "cd dir &&" in front, "2>&1" and "| tail -5" after.
+function core(cmd) {
+  if (typeof cmd !== 'string') return '';
+  return cmd
+    .replace(/^(\s*cd\s+\S+\s*&&\s*)+/, '')
+    .replace(/\s*\|\s*(head|tail)\b[^|;&]*$/, '')
+    .replace(/\s+\d?>&\d\b/g, '')
+    .replace(/\s+\d?>\s*\/dev\/null\b/g, '')
+    .trim();
+}
+
+const words = (cmd) => core(cmd).split(' ').filter((w) => w && !w.startsWith('-'));
 
 // Different commands that do the same job: same last word ("npm test" / "pnpm test"),
 // or most words shared ("npx jest api" / "npx vitest api").
 function similar(a, b) {
-  if (!a || !b || a === b) return false;
+  if (!a || !b || core(a) === core(b)) return false;
   const wa = words(a);
   const wb = words(b);
   if (!wa.length || !wb.length) return false;
@@ -65,4 +76,4 @@ function similar(a, b) {
   return shared / Math.max(wa.length, wb.length) > 0.5;
 }
 
-module.exports = { normCmd, errorLine, outcome, similar };
+module.exports = { normCmd, errorLine, outcome, similar, core };

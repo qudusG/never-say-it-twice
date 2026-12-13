@@ -18,7 +18,7 @@ test('add then list', () => {
   assert.match(add.stdout, /saved m1/);
   const list = run(['list', '--dir', dir]);
   assert.equal(list.status, 0, list.stderr);
-  assert.match(list.stdout, /m1 {2}API handlers return JSON errors {2}\[api\/\*\*, src\/api\/\*\*, task:api\]/);
+  assert.match(list.stdout, /m1 {2}API handlers return JSON errors {2}\[api\/\*\*, src\/api\/\*\*, task:api\]\n {4}why: the app expects JSON/);
   const json = JSON.parse(run(['list', '--dir', dir, '--json']).stdout);
   assert.equal(json[0].why, 'the app expects JSON');
 });

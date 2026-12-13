@@ -57,7 +57,10 @@ function emit(event, out) {
 // Runs a hook body; any error means "say nothing" so a session is never broken.
 function run(event, body) {
   try {
-    emit(event, body(readInput()));
+    const input = readInput();
+    // post-tool.js serves PostToolUseFailure too: answer with the event that called it.
+    const name = event === 'PostToolUse' && input.hook_event_name === 'PostToolUseFailure' ? 'PostToolUseFailure' : event;
+    emit(name, body(input));
   } catch {
     // stay silent
   }

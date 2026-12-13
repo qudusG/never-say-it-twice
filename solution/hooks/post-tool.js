@@ -9,7 +9,7 @@
 const store = require('../lib/store');
 const state = require('../lib/state');
 const { toolTargets, matchBlock } = require('../lib/scope');
-const { normCmd, outcome, similar } = require('../lib/failures');
+const { normCmd, outcome, similar, core } = require('../lib/failures');
 const { redact } = require('../lib/secrets');
 const { run, nsitCommand } = require('../lib/hookio');
 
@@ -36,26 +36,44 @@ function failures(input, dir) {
   const result = cmd && outcome(input);
   if (!result) return '';
   const data = state.load(dir);
+  const now = Date.now();
+  const when = new Date(now).toISOString();
+  const same = (a, b) => core(a) === core(b);
 
   if (result.failed) {
-    data.failures = data.failures.filter((f) => f.cmd !== cmd);
-    data.failures.push({ cmd, error: result.error, code: result.code, when: new Date().toISOString() });
+    data.failures = data.failures.filter((f) => !same(f.cmd, cmd));
+    // Calls can run in parallel: a similar command may already have worked just before this failure.
+    const fix = data.successes
+      .filter((s) => similar(s.cmd, cmd) && now - Date.parse(s.when) < RECENT_MS).pop();
+    if (fix) {
+      state.save(dir, data);
+      return fixPrompt({ cmd, error: result.error }, fix.cmd);
+    }
+    data.failures.push({ cmd, error: result.error, code: result.code, when });
     state.save(dir, data);
     return '';
   }
 
-  const fixed = data.failures.filter((f) => f.cmd === cmd || similar(f.cmd, cmd));
-  if (!fixed.length) return '';
+  data.successes = data.successes.filter((s) => !same(s.cmd, cmd));
+  data.successes.push({ cmd, when });
+  const fixed = data.failures.filter((f) => same(f.cmd, cmd) || similar(f.cmd, cmd));
   data.failures = data.failures.filter((f) => !fixed.includes(f));
   state.save(dir, data);
-  const was = fixed.filter((f) => f.cmd !== cmd).pop();
-  if (!was) return ''; // the same command now works: nothing to learn
+  const was = fixed.filter((f) => !same(f.cmd, cmd)).pop();
+  if (!was) return ''; // nothing failed before, or the same command now works: nothing to learn
+  return fixPrompt(was, cmd);
+}
+
+const RECENT_MS = 10 * 60 * 1000;
+
+function fixPrompt(was, cmd) {
   const q = (s) => s.replace(/"/g, "'");
-  const why = `${q(was.cmd)} fails${was.error ? ': ' + q(was.error) : ''}`;
+  const [bad, good] = [core(was.cmd), core(cmd)];
+  const why = `${q(bad)} fails${was.error ? ': ' + q(was.error) : ''}`;
   return [
-    `Project memory (never-say-it-twice): \`${was.cmd}\` failed earlier${was.error ? ` (${was.error})` : ''}, and \`${cmd}\` just worked.`,
-    'If that is a lasting fix for this project (not a one-off), save it so it is not repeated:',
-    `  ${nsitCommand()} add --rule "Use ${q(cmd)}, not ${q(was.cmd)}" --why "${why}" --who claude`,
+    `Project memory (never-say-it-twice): \`${bad}\` failed${was.error ? ` (${was.error})` : ''}, and \`${good}\` worked.`,
+    'If that is a lasting fix for this project (not a one-off), save it now so it is not repeated:',
+    `  ${nsitCommand()} add --rule "Use ${q(good)}, not ${q(bad)}" --why "${why}" --who claude`,
     'Reword the rule if needed; add --tasks or --paths if it only applies there. Never put a secret in any field.',
   ].join('\n');
 }

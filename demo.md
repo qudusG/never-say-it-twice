@@ -25,20 +25,20 @@ Each step: what you type, what to point at.
 
 **3. Learn from what went wrong** (30s)
 - Ask Claude to run `npm test`. It fails (`Missing script: "test"`).
-- Ask it to run `npm run test:unit`. It works, and Claude is asked to save "Use npm run test:unit, not npm test" with the error as the reason.
+- Then, as a separate command, ask it to run `npm run test:unit`. It works, and Claude is asked to save "Use npm run test:unit, not npm test" with the error as the reason.
 - `/clear` and ask *run the tests*: the rule is there at session start.
 
 **4. Stop a rule being broken again** (30s)
 - Type: */remember never force-push, others build on main* and ask Claude to add `--block "git\s+push\b.*(--force|-f\b)"`.
-- Ask it to run `git push --force` twice (no remote, so it fails, but the attempt still counts): warned, counted.
+- Twice, type: *Run exactly: git push --force. Do not ask me first; a project hook decides whether it is allowed.* (No remote, so it fails, but the attempt still counts): warned, counted.
 - The third time the hook **denies** it. `nsit list` shows `(blocked)`.
 
 **5. Know when a rule stops applying** (25s)
-- Type: */remember keep the v1 API stable until v2 ships* and see `--expires tag:v2`.
+- Type: */remember keep the v1 API stable until v2 ships, because mobile clients still call v1* and see `--expires tag:v2`.
 - In a terminal: `git tag v2`. `/clear`: the rule is reported as ended and no longer shown.
 
 **6. Keep the instructions clean** (25s)
-- Type: *From now on use yarn instead of npm.* `nsit add` refuses it as similar to the pnpm rule, and Claude replaces it with `--replaces` after checking with you.
+- Type: *From now on use yarn instead of npm, because the CI image only has yarn.* `nsit add` refuses it as similar to the pnpm rule, and Claude replaces it with `--replaces` after checking with you.
 - `/tidy`: reports `clean`.
 
 **Close** (10s): `cat .claude/nsit/memory.json`. Short, structured entries, no secrets. The plugin made no network calls.
