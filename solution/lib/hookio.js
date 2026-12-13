@@ -3,6 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { redact } = require('./secrets');
 
 function readInput() {
   try {
@@ -22,6 +23,27 @@ function nsitCommand() {
   return `node "${path.join(pluginRoot(), 'bin', 'nsit.js').replace(/\\/g, '/')}"`;
 }
 
+const MAX_ENTRIES = 15;
+const MAX_CHARS = 2000;
+
+function ruleLine(e) {
+  const day = String(e.source.when || '').slice(0, 10);
+  return redact(`- ${e.rule} — why: ${e.why} (${e.source.who}${day ? ', ' + day : ''}) [${e.id}]`);
+}
+
+// One line per rule, newest kept, capped in count and size.
+function formatRules(entries) {
+  const lines = [];
+  let size = 0;
+  for (const e of entries.slice(-MAX_ENTRIES)) {
+    const l = ruleLine(e);
+    if (size + l.length > MAX_CHARS) break;
+    lines.push(l);
+    size += l.length;
+  }
+  return lines;
+}
+
 function emit(event, context) {
   if (!context) return;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: context } }) + '\n');
@@ -37,4 +59,4 @@ function run(event, body) {
   process.exitCode = 0;
 }
 
-module.exports = { readInput, nsitCommand, emit, run };
+module.exports = { readInput, nsitCommand, formatRules, emit, run };

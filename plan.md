@@ -67,8 +67,8 @@ test/*.test.js           node:test
 - [x] Step 1: Skeleton and secrets guard (`dffd264`)
 - [x] Step 2: Store and CLI (`0236ee5`)
 - [x] Step 3: Job 1, remember. 3a SessionStart done (`6a4e1ed`); 3b UserPromptSubmit done (`be17c2b`); 3c SKILL.md + /remember done
-- [ ] Step 4: Job 3, scope (next)
-- [ ] Step 5: Job 6, block
+- [x] Step 4: Job 3, scope (scope.js, pre-tool.js, task rules in user-prompt.js)
+- [ ] Step 5: Job 6, block (next)
 - [ ] Step 6: Job 4, learn from failures
 - [ ] Step 7: Job 2, expiry and staleness
 - [ ] Step 8: Job 5, clean

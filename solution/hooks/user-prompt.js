@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 'use strict';
-// UserPromptSubmit: spot a decision in the user's message and ask Claude to save it.
+// UserPromptSubmit: show rules whose task keywords match the prompt, and spot a decision
+// in the user's message so Claude can save it.
 // Writes nothing to disk; the quote is redacted before it is printed.
 
 const { redact, hasSecret } = require('../lib/secrets');
-const { run, nsitCommand } = require('../lib/hookio');
+const store = require('../lib/store');
+const { matchTasks } = require('../lib/scope');
+const { run, nsitCommand, formatRules } = require('../lib/hookio');
 
 const MAX_QUOTE = 120;
 
@@ -32,8 +35,8 @@ function detect(prompt) {
   return hasSecret(quote) ? '' : quote;
 }
 
-function context(input) {
-  const quote = detect(input && input.prompt);
+function decisionContext(prompt) {
+  const quote = detect(prompt);
   if (!quote) return '';
   return [
     `Project memory (never-say-it-twice): the user's message looks like a project decision: "${quote}"`,
@@ -43,6 +46,25 @@ function context(input) {
     'If they gave no reason, ask for one; do not invent it. Never put a secret in any field.',
     'If it is not a lasting rule, ignore this.',
   ].join('\n');
+}
+
+// Rules scoped to a task keyword that appears in the prompt. A broken store means none.
+function taskContext(prompt, dir) {
+  if (typeof prompt !== 'string' || !prompt.trim()) return '';
+  let lines;
+  try {
+    lines = formatRules(store.active(dir).filter((e) => matchTasks(e, prompt)));
+  } catch {
+    return '';
+  }
+  if (!lines.length) return '';
+  return ['Project memory (never-say-it-twice): rules for this task. Follow them.', ...lines].join('\n');
+}
+
+function context(input) {
+  const prompt = input && input.prompt;
+  const dir = process.env.CLAUDE_PROJECT_DIR || (input && input.cwd);
+  return [taskContext(prompt, dir), decisionContext(prompt)].filter(Boolean).join('\n\n');
 }
 
 if (require.main === module) run('UserPromptSubmit', context);

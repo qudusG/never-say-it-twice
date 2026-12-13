@@ -13,6 +13,14 @@
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/user-prompt.js\"" }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|Read|NotebookEdit|Bash",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-tool.js\"" }
+        ]
+      }
     ]
   }
 }

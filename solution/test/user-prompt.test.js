@@ -84,6 +84,58 @@ test('bad input: prints nothing and exits 0', () => {
   }
 });
 
+const BIN = path.join(ROOT, 'bin', 'nsit.js');
+const nsit = (args) => spawnSync(process.execPath, [BIN, ...args], { encoding: 'utf8' });
+
+function taskProject() {
+  const dir = tmp();
+  const a = nsit(['add', '--dir', dir, '--rule', 'Deploy only from main', '--why', 'staging tracks main',
+    '--who', 'user', '--when', '2026-12-02T09:00:00Z', '--tasks', 'deploy,release']);
+  assert.equal(a.status, 0, a.stderr);
+  nsit(['add', '--dir', dir, '--rule', 'API rule', '--why', 'w', '--who', 'user', '--paths', 'api/**']);
+  nsit(['add', '--dir', dir, '--rule', 'Global rule', '--why', 'w', '--who', 'user']);
+  return dir;
+}
+
+test('a task rule shows for a matching prompt', () => {
+  const dir = taskProject();
+  for (const text of ['Please deploy the app.', 'Cut a RELEASE today']) {
+    const r = hook(dir, prompt(text));
+    assert.equal(r.status, 0, r.stderr);
+    const ctx = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+    assert.match(ctx, /rules for this task/);
+    assert.match(ctx, /Deploy only from main — why: staging tracks main \(user, 2026-12-02\) \[m1\]/);
+    assert.ok(!ctx.includes('API rule') && !ctx.includes('Global rule'));
+    assert.doesNotMatch(ctx, /looks like a project decision/);
+  }
+});
+
+test('a task rule does not show for other prompts', () => {
+  const dir = taskProject();
+  for (const text of ['Refactor the parser.', 'Make the redeployment script faster', 'Edit api/x.js']) {
+    const r = hook(dir, prompt(text));
+    assert.equal(r.status, 0);
+    assert.equal(r.stdout, '', text);
+  }
+});
+
+test('task rules and a decision nudge can both show', () => {
+  const ctx = JSON.parse(hook(taskProject(), prompt('From now on, deploy on Fridays only.')).stdout)
+    .hookSpecificOutput.additionalContext;
+  assert.match(ctx, /Deploy only from main/);
+  assert.match(ctx, /looks like a project decision/);
+});
+
+test('a broken store still lets the decision nudge through', () => {
+  const dir = tmp();
+  fs.mkdirSync(path.join(dir, '.claude', 'nsit'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.claude', 'nsit', 'memory.json'), '{broken');
+  const r = hook(dir, prompt('Please deploy now.'));
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, '');
+  assert.match(hook(dir, prompt('From now on, deploy on Fridays.')).stdout, /looks like a project decision/);
+});
+
 test('writes nothing to disk', () => {
   const dir = tmp();
   hook(dir, prompt('From now on, always run the tests first.'));
