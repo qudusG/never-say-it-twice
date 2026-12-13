@@ -68,9 +68,9 @@ test/*.test.js           node:test
 - [x] Step 2: Store and CLI (`0236ee5`)
 - [x] Step 3: Job 1, remember. 3a SessionStart done (`6a4e1ed`); 3b UserPromptSubmit done (`be17c2b`); 3c SKILL.md + /remember done
 - [x] Step 4: Job 3, scope (`77a77b8`)
-- [x] Step 5: Job 6, block (`nsit add --block [--hard]`, deny in pre-tool.js, violations in post-tool.js)
-- [ ] Step 6: Job 4, learn from failures (next)
-- [ ] Step 7: Job 2, expiry and staleness
+- [x] Step 5: Job 6, block (`9726917`)
+- [x] Step 6: Job 4, learn from failures (state.js, failures.js, post-tool.js and pre-tool.js)
+- [ ] Step 7: Job 2, expiry and staleness (next)
 - [ ] Step 8: Job 5, clean
 - [ ] Step 9: Ship
 
@@ -80,12 +80,11 @@ test/*.test.js           node:test
 - The redaction mask `[secret]` must not itself match a secret pattern (fixed with a lookahead).
 
 ## Next step
-Step 6 (Job 4, learn from failures). Proposal first (a few bullets), no changes until approved.
-- `lib/state.js`: `.claude/nsit/state.json` with recent failures (redacted command, short error, time; capped, e.g. last 20). Tolerant of a broken file.
-- `hooks/post-tool.js`: record a failed Bash call (non-zero exit / error in `tool_response`; check which event Claude Code sends for failures, e.g. `PostToolUseFailure`, and register it). When a later similar command succeeds, ask Claude to save the fix with `nsit add --rule "Use X, not Y" --why "Y fails: <error>" --who claude --tasks ...`.
-- `hooks/pre-tool.js`: warn when a Bash command matches a stored known-failing command.
-- Never store a secret: redact before writing, refuse if still secret.
-- Tests: `npm test` fails, `pnpm test` works, Claude is asked to save it; after saving, the next session's context says to use pnpm; bad input stays silent.
+Step 7 (Job 2, expiry and staleness). Proposal first (a few bullets), no changes until approved.
+- `lib/conditions.js`: `date:YYYY-MM-DD`, `tag:<name>`, `merged:<branch>`, `file:<path>`, `nofile:<path>`; local git only (`child_process`, no network), and a missing git or bad condition means "not met".
+- `nsit add --expires <cond>` is validated; `nsit expire <id>` ends a rule by hand (status `expired`, kept for history, never shown).
+- `hooks/session-start.js`: mark entries whose condition is met as `expired`; warn about stale rules (their `--paths` globs match no file any more, or a path named in the rule is gone).
+- Tests: "until v2" disappears after `git tag v2`; a past date expires; a stale `api/**` rule is flagged after `api/` is deleted; bad conditions stay silent.
 
 ## Decisions
 - Step 4: PreToolUse only adds context; deny comes in Step 5.
@@ -94,3 +93,5 @@ Step 6 (Job 4, learn from failures). Proposal first (a few bullets), no changes 
 - Step 5: a `block` is `{pattern, hard}`; soft blocks warn in PreToolUse and count violations in PostToolUse; at 2 (`store.BLOCK_AT`) they turn hard and PreToolUse denies. `--hard` blocks at once.
 - Step 5: violations live on the entry in memory.json (only a count), not in state.json; state.json starts in Step 6 for failures.
 - Step 5: block patterns match the Bash command, project-relative paths and new file content; a rule with `--paths` only blocks inside them.
+- Step 6: failures live in `.claude/nsit/state.json` (redacted command, first error line, exit code, time; last 20). Both `PostToolUseFailure` and a non-zero exit in `PostToolUse` count as failures.
+- Step 6: a fix is a later, different command that does the same job (same last word, or more than half the words shared). Claude is asked to save it with `--who claude`; nothing is saved automatically.
