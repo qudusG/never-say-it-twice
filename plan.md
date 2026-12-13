@@ -66,7 +66,7 @@ test/*.test.js           node:test
 - [x] Step 0: Setup (`380c417`)
 - [x] Step 1: Skeleton and secrets guard (`dffd264`)
 - [x] Step 2: Store and CLI (`0236ee5`)
-- [ ] Step 3: Job 1, remember (next)
+- [ ] Step 3: Job 1, remember (next). 3a SessionStart done (`6a4e1ed`); 3b UserPromptSubmit done; 3c SKILL.md + /remember to do
 - [ ] Step 4: Job 3, scope
 - [ ] Step 5: Job 6, block
 - [ ] Step 6: Job 4, learn from failures
