@@ -10,6 +10,7 @@ Goal, design, steps and progress: @plan.md (keep its Progress section up to date
 - Hard rules go in hooks (a `PreToolUse` deny always holds); CLAUDE.md is for short project rules only.
 - Plugin code is plain Node.js with no dependencies and no network or model calls, so it runs the same on Windows and macOS.
 - Never write a secret anywhere the plugin keeps between sessions.
+- Keep replies short: a few lines or bullets, no long explanations.
 
 <work-log>
 <!-- DO NOT EDIT -->
