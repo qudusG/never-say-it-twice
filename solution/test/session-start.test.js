@@ -36,6 +36,8 @@ test('a decision saved in session A comes back with its reason in session B', ()
 
 test('scoped rules are not shown at session start', () => {
   const dir = tmp();
+  fs.mkdirSync(path.join(dir, 'api'));
+  fs.writeFileSync(path.join(dir, 'api', 'x.js'), '');
   nsit(['add', '--dir', dir, '--rule', 'Global rule', '--why', 'w', '--who', 'user']);
   nsit(['add', '--dir', dir, '--rule', 'API rule', '--why', 'w', '--who', 'user', '--paths', 'api/**']);
   nsit(['add', '--dir', dir, '--rule', 'Deploy rule', '--why', 'w', '--who', 'user', '--tasks', 'deploy']);

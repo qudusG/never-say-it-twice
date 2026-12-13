@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { hasSecret } = require('./secrets');
+const conditions = require('./conditions');
 
 const MAX_RULE = 200;
 const MAX_TEXT = 500;
@@ -71,7 +72,7 @@ function build(input, now = new Date()) {
       quote: src.quote ? String(src.quote).trim() : null,
     },
     scope: { paths: list(input.scope && input.scope.paths), tasks: list(input.scope && input.scope.tasks) },
-    expires: input.expires || null,
+    expires: input.expires ? String(input.expires).trim().replace(/\\/g, '/') : null,
     block: buildBlock(input.block),
     violations: 0,
     status: 'active',
@@ -81,6 +82,9 @@ function build(input, now = new Date()) {
   if (!entry.why) throw new Error('why is required');
   if (!entry.source.who) throw new Error('source.who is required');
   if (entry.rule.length > MAX_RULE) throw new Error(`rule is longer than ${MAX_RULE} characters`);
+  if (entry.expires && !conditions.isValid(entry.expires)) {
+    throw new Error('expires must be date:YYYY-MM-DD, tag:<name>, merged:<branch>, file:<path> or nofile:<path>');
+  }
   if (strings(entry).some((s) => s.length > MAX_TEXT)) throw new Error(`a field is longer than ${MAX_TEXT} characters`);
   if (strings(entry).some(hasSecret)) throw new Error('refused: the entry contains a secret');
   return entry;
@@ -118,4 +122,29 @@ function update(dir, id, change) {
   return entry;
 }
 
-module.exports = { BLOCK_AT, storePath, load, save, build, add, active, update };
+// Ends a rule: it stays in the file for history but is never shown again.
+function expire(dir, id, reason, now = new Date()) {
+  return update(dir, id, (e) => {
+    if (e.status !== 'active') throw new Error(`${id} is not active`);
+    e.status = 'expired';
+    e.expired = { when: now.toISOString(), reason: String(reason || 'ended by hand').slice(0, MAX_RULE) };
+  });
+}
+
+// Expires every active rule whose condition is met. Returns [{entry, reason}] for what ended.
+function prune(dir, now = new Date()) {
+  const data = load(dir);
+  const ended = [];
+  for (const e of data.entries) {
+    if (e.status !== 'active' || !e.expires) continue;
+    const reason = conditions.met(e.expires, projectDir(dir), now);
+    if (!reason) continue;
+    e.status = 'expired';
+    e.expired = { when: now.toISOString(), reason };
+    ended.push({ entry: e, reason });
+  }
+  if (ended.length) save(dir, data);
+  return ended;
+}
+
+module.exports = { BLOCK_AT, storePath, load, save, build, add, active, update, expire, prune };

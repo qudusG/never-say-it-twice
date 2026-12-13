@@ -69,9 +69,9 @@ test/*.test.js           node:test
 - [x] Step 3: Job 1, remember. 3a SessionStart done (`6a4e1ed`); 3b UserPromptSubmit done (`be17c2b`); 3c SKILL.md + /remember done
 - [x] Step 4: Job 3, scope (`77a77b8`)
 - [x] Step 5: Job 6, block (`9726917`)
-- [x] Step 6: Job 4, learn from failures (state.js, failures.js, post-tool.js and pre-tool.js)
-- [ ] Step 7: Job 2, expiry and staleness (next)
-- [ ] Step 8: Job 5, clean
+- [x] Step 6: Job 4, learn from failures (`a682cd8`)
+- [x] Step 7: Job 2, expiry and staleness (conditions.js, prune and stale warnings at SessionStart, nsit expire)
+- [ ] Step 8: Job 5, clean (next)
 - [ ] Step 9: Ship
 
 ## Notes and lessons
@@ -80,11 +80,11 @@ test/*.test.js           node:test
 - The redaction mask `[secret]` must not itself match a secret pattern (fixed with a lookahead).
 
 ## Next step
-Step 7 (Job 2, expiry and staleness). Proposal first (a few bullets), no changes until approved.
-- `lib/conditions.js`: `date:YYYY-MM-DD`, `tag:<name>`, `merged:<branch>`, `file:<path>`, `nofile:<path>`; local git only (`child_process`, no network), and a missing git or bad condition means "not met".
-- `nsit add --expires <cond>` is validated; `nsit expire <id>` ends a rule by hand (status `expired`, kept for history, never shown).
-- `hooks/session-start.js`: mark entries whose condition is met as `expired`; warn about stale rules (their `--paths` globs match no file any more, or a path named in the rule is gone).
-- Tests: "until v2" disappears after `git tag v2`; a past date expires; a stale `api/**` rule is flagged after `api/` is deleted; bad conditions stay silent.
+Step 8 (Job 5, clean). Proposal first (a few bullets), no changes until approved.
+- `nsit add --replaces <id>`: the old entry gets status `superseded` and the new one `supersedes: <id>`. Without it, `add` refuses a near-duplicate of an active rule with the same scope ("similar to mX: use --replaces mX or reword").
+- `nsit tidy` and `commands/tidy.md`: merge exact duplicates, drop expired/superseded entries older than 30 days, keep memory.json short (cap active entries), print what changed.
+- `hooks/pre-compact.js`: read the transcript (`transcript_path`), keep decision-like user messages (reuse `detect` from user-prompt.js, redacted) as candidates in state.json; `SessionStart` with `source: compact` asks Claude to save the ones not yet stored.
+- Tests: no duplicates, a replaced rule no longer shows, tidy is idempotent, candidates survive compaction, no secrets.
 
 ## Decisions
 - Step 4: PreToolUse only adds context; deny comes in Step 5.
@@ -95,3 +95,5 @@ Step 7 (Job 2, expiry and staleness). Proposal first (a few bullets), no changes
 - Step 5: block patterns match the Bash command, project-relative paths and new file content; a rule with `--paths` only blocks inside them.
 - Step 6: failures live in `.claude/nsit/state.json` (redacted command, first error line, exit code, time; last 20). Both `PostToolUseFailure` and a non-zero exit in `PostToolUse` count as failures.
 - Step 6: a fix is a later, different command that does the same job (same last word, or more than half the words shared). Claude is asked to save it with `--who claude`; nothing is saved automatically.
+- Step 7: expired rules stay in memory.json with `status: expired` and `expired: {when, reason}`; SessionStart reports them once. Stale rules (paths match no file, or a named file is gone) are only flagged, never removed.
+- Step 7: `merged:<branch>` means merged into the current HEAD; conditions use local git only and anything unclear is "not met".

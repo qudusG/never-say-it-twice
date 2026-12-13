@@ -25,8 +25,12 @@ Don't save one-off requests, questions, or anything only true for this task.
 3. `--why`: the user's reason. If they gave none, ask for one; never invent it.
 4. `--who`: `user`, or the name they gave. `--quote`: a few of their own words.
 5. Scope it if it applies only to part of the project: `--paths "api/**"` or `--tasks deploy,release`.
-6. If it has an end ("until v2 ships", "until Friday"), add `--expires`, e.g. `--expires date:2026-12-31`.
+6. If it has an end ("until v2 ships", "until Friday"), add `--expires`: `date:2026-12-31`, `tag:v2`, `merged:feature/x`, `file:src/new.js` (ends when it appears) or `nofile:legacy/old.js` (ends when it is gone). The rule then ends by itself.
 7. Tell the user in one line what you saved.
+
+## When a rule ends
+- The user says a rule no longer applies, or a session-start warning says it is out of date and the user agrees:
+  `node "${CLAUDE_PLUGIN_ROOT}/bin/nsit.js" expire <id> --why "..."`.
 
 ## Never
 - Never put a secret (token, password, key, connection string) in any field. The CLI refuses it; reword without it.

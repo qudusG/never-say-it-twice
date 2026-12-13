@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 'use strict';
-// CLI Claude calls to keep project memory: nsit add | list
+// CLI Claude calls to keep project memory: nsit add | list | expire
 
 const store = require('../lib/store');
 
 const USAGE = `usage:
   nsit add --rule "..." --why "..." --who user [--quote "..."] [--when ISO]
-           [--paths "a/**,b/**"] [--tasks deploy,release] [--expires date:YYYY-MM-DD]
+           [--paths "a/**,b/**"] [--tasks deploy,release] [--expires date:YYYY-MM-DD|tag:v2|merged:branch|file:path|nofile:path]
            [--block "<regex>" [--hard]] [--dir path]
-  nsit list [--json] [--dir path]`;
+  nsit list [--json] [--dir path]
+  nsit expire <id> [--why "..."] [--dir path]`;
 
 function parse(argv) {
   const opts = {};
@@ -27,6 +28,7 @@ const csv = (v) => (typeof v === 'string' ? v.split(',').map((s) => s.trim()).fi
 
 function main(argv) {
   const [cmd, ...rest] = argv;
+  const id = cmd === 'expire' && rest[0] && !rest[0].startsWith('--') ? rest.shift() : null;
   const o = parse(rest);
   if (cmd === 'add') {
     const e = store.add(o.dir, {
@@ -38,6 +40,11 @@ function main(argv) {
       block: typeof o.block === 'string' ? { pattern: o.block, hard: o.hard === true } : null,
     });
     console.log(`saved ${e.id}: ${e.rule}`);
+  } else if (cmd === 'expire') {
+    if (!id) throw new Error('expire needs an id, e.g. nsit expire m3');
+    const e = store.expire(o.dir, id, typeof o.why === 'string' ? o.why : 'ended by hand');
+    if (!e) throw new Error(`no entry ${id}`);
+    console.log(`expired ${e.id}: ${e.rule}`);
   } else if (cmd === 'list') {
     const entries = store.active(o.dir);
     if (o.json) return console.log(JSON.stringify(entries, null, 2));
@@ -45,7 +52,8 @@ function main(argv) {
     for (const e of entries) {
       const scope = [...e.scope.paths, ...e.scope.tasks.map((t) => `task:${t}`)].join(', ') || 'everywhere';
       const block = !e.block ? '' : e.block.hard ? '  (blocked)' : `  (blocked after ${store.BLOCK_AT - (e.violations || 0)} more)`;
-      console.log(`${e.id}  ${e.rule}  [${scope}]${block}`);
+      const until = e.expires ? `  (until ${e.expires})` : '';
+      console.log(`${e.id}  ${e.rule}  [${scope}]${until}${block}`);
     }
   } else {
     console.error(USAGE);
