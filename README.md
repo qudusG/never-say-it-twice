@@ -23,6 +23,15 @@ Plain Node.js, no dependencies, **no network and no model calls**. Works the sam
 
 Requires Claude Code and Node.js 18+ on your `PATH`.
 
+In Claude Code, in any project:
+
+```
+/plugin marketplace add qudusG/never-say-it-twice
+/plugin install never-say-it-twice@never-say-it-twice
+```
+
+From a checkout of this repo:
+
 ```bash
 # try it on a project, with only this plugin loaded
 ./try-plugin ~/some-project

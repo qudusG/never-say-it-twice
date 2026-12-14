@@ -1,11 +1,11 @@
 {
   "name": "never-say-it-twice",
-  "owner": { "name": "Your name" },
+  "owner": { "name": "qudusG" },
   "plugins": [
     {
       "name": "never-say-it-twice",
       "source": "./solution",
-      "description": "My entry for the Never say it twice challenge."
+      "description": "Learns your project while you work: remembers decisions with their reason, applies rules only where they belong, learns fixes from failed commands, ends rules when they stop applying, and blocks rules broken twice. Plain Node.js, no network."
     }
   ]
 }
