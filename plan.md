@@ -72,7 +72,7 @@ test/*.test.js           node:test
 - [x] Step 6: Job 4, learn from failures (`a682cd8`)
 - [x] Step 7: Job 2, expiry and staleness (`0e259ba`)
 - [x] Step 8: Job 5, clean (`18a597f`)
-- [ ] Step 9: Ship. README, demo.md, plugin.json 1.0.0 done; Mac ./check passes (plugin valid); demo fixes done, demo rerun on Mac left (next)
+- [x] Step 9: Ship. README, demo.md, plugin.json 1.0.0; Mac ./check 0 FAIL (plugin valid); all 13 demo steps pass on the Mac (`b389cc6`). Merge to main left (user decides)
 
 ## Notes and lessons
 - `node --test solution/test` fails on Node 22 (it treats the folder as a file); use the glob form.
@@ -85,8 +85,8 @@ test/*.test.js           node:test
 Finish Step 9 on the Mac (user):
 - Done: `./check` on the Mac shows 0 FAIL and the plugin validates. One WARN: an example path in `.worklog/2026-12-13T144712Z-check-user-files.md`; the user has not said whether to edit it.
 - The user copies the repo to the Mac as a git bundle (origin is the organizers' repo).
-- Rerun the 13-step headless demo on the Mac (each step a fresh `claude -p` session, prompts as in demo.md); fix anything that still fails.
-- Then merge `feature/never-say-it-twice` into `main` only when the user says it is done.
+- Done: the 13-step headless demo passes on the Mac (each step a fresh `claude -p` session, prompts as in demo.md).
+- Merge `feature/never-say-it-twice` into `main` only when the user says it is done.
 
 ## Decisions
 - Step 4: PreToolUse only adds context; deny comes in Step 5.
@@ -105,3 +105,4 @@ Finish Step 9 on the Mac (user):
 - Step 9: a blocked action counts as a violation even when the command fails (a force-push with no remote still counts).
 - Step 9: "same job" also covers one target extending the other with the same tool (`npm test` / `npm run test:unit`).
 - Mac demo (7/13 first run): state.json also keeps the last 10 successful commands, so a fix that finished before the failure (parallel calls) is still learned; commands are compared without `cd dir &&`, `2>&1`, `| tail`. `nsit list` shows the reason. Demo prompts now give a reason and make Claude actually try the force-push.
+- Mac demo rerun: SessionStart tells Claude to report ended rules in its first reply; the plugin's own `nsit.js` commands are skipped by failure learning; `nsit add` refuses opposing choices ("use X instead of Y" vs "use Z, not Y", or picking what another rule avoids) in the same scope.
