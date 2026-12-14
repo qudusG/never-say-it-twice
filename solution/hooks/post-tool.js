@@ -33,7 +33,9 @@ function violations(input, dir) {
 function failures(input, dir) {
   if (input.tool_name !== 'Bash' || !input.tool_input || typeof input.tool_input !== 'object') return '';
   const cmd = normCmd(input.tool_input.command);
-  const result = cmd && outcome(input);
+  // The plugin's own CLI (nsit add refusing a rule) is not a project command to learn from.
+  if (!cmd || /\bnsit\.js\b/.test(cmd)) return '';
+  const result = outcome(input);
   if (!result) return '';
   const data = state.load(dir);
   const now = Date.now();

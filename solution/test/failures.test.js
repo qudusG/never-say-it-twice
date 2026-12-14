@@ -55,6 +55,15 @@ test('parallel calls: the fix worked before the failure came in, Claude is still
   assert.deepEqual(state.load(dir).failures, []);
 });
 
+test('the plugin\'s own nsit commands are never learned from or stored', () => {
+  const dir = tmp();
+  const nsit = (rule) => `node "/p/bin/nsit.js" add --rule "${rule}" --why "w" --who user --quote "q"`;
+  assert.equal(hook('post-tool.js', dir, worked(nsit('Use pnpm, not npm'))).stdout, '');
+  assert.equal(hook('post-tool.js', dir, failed(nsit('Use yarn instead of npm'), 'refused: similar to m1')).stdout, '');
+  const s = state.load(dir);
+  assert.deepEqual([s.failures, s.successes], [[], []]);
+});
+
 test('wrapping Claude adds (cd dir &&, 2>&1, | tail) is ignored', () => {
   const dir = tmp();
   hook('post-tool.js', dir, failed('cd /x/dummy && npm test 2>&1 | tail -20'));

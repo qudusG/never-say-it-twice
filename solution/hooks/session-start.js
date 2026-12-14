@@ -37,7 +37,7 @@ function context(input) {
   if (lines.length) out.push('Project memory (never-say-it-twice): rules agreed earlier in this project. Follow them.', ...lines);
 
   if (ended.length) {
-    out.push('These rules have ended and no longer apply:',
+    out.push('These rules have ended and no longer apply. In your first reply, tell the user in one line which rules ended and why:',
       ...ended.slice(0, MAX_STALE).map(({ entry, reason }) => redact(`- ${entry.rule} (${reason}) [${entry.id}]`)));
   }
 
