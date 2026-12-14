@@ -99,9 +99,25 @@ const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'this', 'that', 'all'
 const words = (s) => new Set(norm(s).split(/[^a-z0-9.+#-]+/).filter((w) => w.length > 2 && !STOP.has(w)));
 const scopeKey = (e) => JSON.stringify([[...(e.scope.paths || [])].sort(), [...(e.scope.tasks || [])].sort()]);
 
-// Same scope and most words shared: a duplicate or a contradiction ("use pnpm" / "use yarn").
+// "Use pnpm, not npm" / "Prefer vitest over jest" -> {pick: 'pnpm', avoid: 'npm'}; else null.
+const CHOICE = /\b(?:use|prefer|run|pick|choose)\s+([\w@./:-]+)[\s,;]+(?:instead\s+of|rather\s+than|not|over)\s+([\w@./:-]+)/i;
+function choice(rule) {
+  const m = CHOICE.exec(String(rule || ''));
+  return m ? { pick: m[1].toLowerCase(), avoid: m[2].toLowerCase() } : null;
+}
+
+// Two choices that cannot both hold: a different pick instead of the same thing, or one picks what the other avoids.
+function conflicting(a, b) {
+  const [x, y] = [choice(a), choice(b)];
+  if (!x || !y) return false;
+  return (x.avoid === y.avoid && x.pick !== y.pick) || x.pick === y.avoid || y.pick === x.avoid;
+}
+
+// Same scope and most words shared, or two opposing choices: a duplicate or a contradiction
+// ("use pnpm, not npm" / "use bun instead of npm").
 function similarRule(a, b) {
   if (scopeKey(a) !== scopeKey(b)) return false;
+  if (conflicting(a.rule, b.rule)) return true;
   const wa = words(a.rule);
   const wb = words(b.rule);
   if (!wa.size || !wb.size) return norm(a.rule) === norm(b.rule);

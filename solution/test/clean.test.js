@@ -40,6 +40,19 @@ test('a contradicting rule is refused, and --replaces ends the old one', () => {
   assert.equal(nsit(dir, 'add', '--rule', 'x y z', '--why', 'w', '--who', 'user', '--replaces', 'm1').status, 1, 'cannot replace an ended rule');
 });
 
+test('opposing choices are refused even when few words match', () => {
+  const dir = tmp();
+  const add = (rule) => nsit(dir, 'add', '--rule', rule, '--why', 'w', '--who', 'user');
+  assert.equal(add('Use pnpm, not npm, for package management').status, 0);
+  const r = add('Use bun instead of npm');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr + r.stdout, /similar to m1/);
+  assert.equal(add('Prefer npm over pnpm in scripts').status, 1, 'picks what m1 avoids');
+  assert.equal(add('Use vitest, not jest').status, 0, 'a different choice is fine');
+  assert.ok(!store.similarRule({ rule: 'Use pnpm, not npm', scope: { paths: [], tasks: [] } },
+    { rule: 'Use pnpm, not npm', scope: { paths: ['api/**'], tasks: [] } }), 'other scope');
+});
+
 test('no duplicates: exact and near-duplicate rules are refused; other scopes or --distinct are fine', () => {
   const dir = tmp();
   nsit(dir, 'add', '--rule', 'Run the linter before every commit', '--why', 'w', '--who', 'user');
