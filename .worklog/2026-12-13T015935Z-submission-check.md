@@ -1,0 +1,4 @@
+- **Their words:** "chek the submssion mode do i need to export thiss session to submit. then i f thats the case,i xant just start a new session because i lose all"
+- **What I did:** I read the kit README's submission checklist. It asks for the repository, README, demo video, the `.worklog/` work log, and unrewritten git history. Nothing asks for a session export or transcript. The work log stands in for the session record. It lives in committed files, so `/clear` or a new session loses none of it. The only missing piece is the uncommitted entries, so committing before each `/clear` matters. I made no code changes.
+- **Files changed:** `.worklog/2026-12-13T015935Z-submission-check.md`
+- **Where it stands:** Waiting for approval to commit `plan.md` and the work-log entries.

@@ -1,0 +1,5 @@
+- **Their words:** "why erge to main??? all changes should be on my branch until done. do all changes on my branh. is there a reason why you were doing ths/?"
+- **What I did:** I explained that there was no good reason. I fell back on a habit of committing to the default branch, and I mixed it up with the kit's rule that `main` is what gets scored at the deadline. That only matters once the work is finished. I created the branch `feature/never-say-it-twice` from `main`, and the staged step 1 work moved over to it uncommitted. I saved "all work on the feature branch, no merging to main until done" as a standing rule for myself.
+  Open question: the step 0 commit `380c417` is still on `main`, unpushed. Moving it off `main` needs a local `git reset` of `main`, which waits for their OK.
+- **Files changed:** `.worklog/2026-12-13T014144Z-feature-branch.md`
+- **Where it stands:** On `feature/never-say-it-twice`. Waiting for approval to commit step 1 and for a decision on `380c417`.

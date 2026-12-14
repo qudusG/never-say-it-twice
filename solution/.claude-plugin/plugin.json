@@ -1,5 +1,5 @@
 {
   "name": "never-say-it-twice",
-  "version": "0.1.0",
-  "description": "My entry for the Never say it twice challenge."
+  "version": "1.0.0",
+  "description": "Project memory for Claude Code: remembers decisions with their reason, applies rules only where they belong, ends them when their condition is met, learns fixes from failed commands, keeps rules free of duplicates and blocks a rule broken twice. Plain Node.js, no network, never stores secrets."
 }
